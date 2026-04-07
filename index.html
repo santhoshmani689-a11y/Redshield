@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#070B14">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Bank Tracker Dashboard</title>
+    <link rel="manifest" href="manifest.json">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet-css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <!-- LOCKDOWN OVERLAY -->
+    <div id="lockdown-overlay" class="lockdown-overlay hidden">
+        <div class="lockdown-content">
+            <i class="ph ph-warning-circle neon-pulse-anim" style="font-size: 5rem; color: var(--danger-red);"></i>
+            <h1>INITIATING ASSET LOCKDOWN</h1>
+            <div class="progress-bar"><div id="lockdown-progress"></div></div>
+            <p id="lockdown-text">Encrypting node pathways... 0%</p>
+        </div>
+    </div>
+    <div class="app-container">
+        
+        <!-- Sidebar (Desktop Only) -->
+        <aside class="sidebar glass-panel">
+            <div class="logo">
+                <i class="ph ph-bank neon-pulse"></i>
+                <span>Bank Tracker</span>
+            </div>
+            <nav id="sidebar-nav">
+                <a href="#" class="nav-item active" data-target="dashboard"><i class="ph ph-squares-four"></i> Dashboard</a>
+                <a href="#" class="nav-item" data-target="flow"><i class="ph ph-graph"></i> Flow Analytics</a>
+                <a href="#" class="nav-item" data-target="alerts">
+                    <i class="ph ph-warning-circle"></i> Alerts 
+                    <span class="badge badge-desktop" id="alert-badge-desktop" style="display:none;">0</span>
+                </a>
+                <a href="#" class="nav-item" data-target="entities"><i class="ph ph-users"></i> Entities</a>
+                <a href="#" class="nav-item" data-target="settings"><i class="ph ph-gear"></i> Settings</a>
+            </nav>
+        </aside>
+
+        <!-- App Bar Mobile Header (Mobile Only) -->
+        <header class="app-bar">
+            <div class="logo">
+                <i class="ph ph-bank neon-pulse"></i>
+                <span>Bank Tracker</span>
+            </div>
+            <div class="user-profile">
+                <div class="avatar">AD</div>
+            </div>
+        </header>
+
+        <!-- Main Content Scroll Area -->
+        <main class="main-content">
+            
+            <!-- Topbar (Desktop Only) -->
+            <header class="desktop-topbar">
+                <div class="search-bar glass-input" style="width: 400px; padding: 12px 16px;">
+                    <i class="ph ph-magnifying-glass"></i>
+                    <input type="text" id="global-search-desktop" placeholder="Search entity, account, or tx...">
+                </div>
+                <div class="user-profile">
+                    <div class="avatar">AD</div>
+                </div>
+            </header>
+
+            <!-- Global Search (Mobile Sticky mostly) -->
+            <div class="mobile-search-wrapper" style="padding: 16px;">
+                <div class="search-bar glass-input">
+                    <i class="ph ph-magnifying-glass"></i>
+                    <input type="text" id="global-search" placeholder="Search entity, account, or tx...">
+                </div>
+            </div>
+
+            <!-- VIEW: Dashboard -->
+            <div id="view-dashboard" class="view dashboard-grid">
+                
+                <div class="actions-header" style="display: flex; justify-content: space-between; align-items: center; padding: 0 16px; margin-bottom: 16px;">
+                    <h2 style="font-size: 1.1rem; font-weight: 600;">System Overview</h2>
+                    <button id="btn-refresh" class="btn primary" style="font-size: 0.8rem; padding: 6px 10px;"><i class="ph ph-arrows-clockwise"></i> Analyze</button>
+                </div>
+
+                <!-- LIVE THREAT FEED -->
+                <div class="live-feed-container glass-panel" style="margin: 0 16px 16px 16px; padding: 12px; max-height: 120px; overflow: hidden; position: relative;">
+                    <h3 style="font-size: 0.75rem; color: var(--accent-blue); margin-bottom: 8px; font-family: monospace;">> REAL-TIME INGESTION STREAM</h3>
+                    <div id="live-feed-stream" style="font-family: monospace; font-size: 0.8rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 4px;">
+                        <!-- Terminal lines injected via JS -->
+                    </div>
+                </div>
+
+                <!-- KPI Cards -->
+                <div class="kpi-cards" style="padding: 0 16px;">
+                    <div class="kpi-card glass-panel">
+                        <div class="kpi-icon blue"><i class="ph ph-arrows-left-right"></i></div>
+                        <div class="kpi-info">
+                            <h3>Total Volume Identified</h3>
+                            <p id="kpi-volume">₹0</p>
+                        </div>
+                    </div>
+                    <div class="kpi-card glass-panel">
+                        <div class="kpi-icon red"><i class="ph ph-warning"></i></div>
+                        <div class="kpi-info">
+                            <h3>High Risk Entities</h3>
+                            <p id="kpi-alerts">0</p>
+                        </div>
+                    </div>
+                    <div class="kpi-card glass-panel">
+                        <div class="kpi-icon green"><i class="ph ph-users"></i></div>
+                        <div class="kpi-info">
+                            <h3>Total Network Nodes</h3>
+                            <p id="kpi-entities">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Network Graph Area -->
+                <div class="graph-section glass-panel">
+                    <div class="section-header">
+                        <h2>Flow Network Preview</h2>
+                    </div>
+                    <div id="network-graph" class="network-container desktop-graph-height" style="height: 300px;"></div>
+                    <div class="graph-legend">
+                        <span><span class="dot safe"></span> Safe</span>
+                        <span><span class="dot warning"></span> Medium</span>
+                        <span><span class="dot danger"></span> Alert</span>
+                    </div>
+                </div>
+
+                <!-- Chart.js Risk Velocity Chart -->
+                <div class="glass-panel" style="margin: 0 16px 16px 16px; padding: 16px;">
+                    <div class="section-header">
+                        <h2>System Risk Velocity</h2>
+                    </div>
+                    <div style="width: 100%; height: 250px;">
+                        <canvas id="riskChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Alerts Table -->
+                <div class="alerts-section glass-panel" style="margin-bottom: 24px;">
+                    <div class="section-header">
+                        <h2>Critical Alerts</h2>
+                    </div>
+                    <div class="table-container">
+                        <table id="alerts-table">
+                            <thead>
+                                <tr>
+                                    <th>Severity</th>
+                                    <th>Typology (Reason)</th>
+                                    <th>Source Node</th>
+                                    <th>Target Node</th>
+                                    <th>Sum Amount (₹)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="alerts-tbody">
+                                <!-- JS will populate this -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: Flow Analytics -->
+            <div id="view-flow" class="view hidden" style="height: calc(100vh - 170px); display: flex; flex-direction: column;">
+                <div class="section-header" style="padding: 16px 16px 8px 16px;">
+                    <h2>Full Screen Flow Analytics</h2>
+                    <p style="color: var(--text-muted); font-size: 0.8rem;">Pinch/Scroll to zoom, drag to pan across the network map.</p>
+                </div>
+                <div id="network-graph-full" class="network-container" style="flex: 1; border-radius: 0; border-left: none; border-right: none;"></div>
+            </div>
+
+            <!-- VIEW: Alerts Explorer -->
+            <div id="view-alerts" class="view hidden alerts-section glass-panel">
+                <div class="section-header">
+                    <h2>Recent Suspicious Activity</h2>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Alert ID</th>
+                                <th>Severity</th>
+                                <th>Typology (Reason)</th>
+                                <th>Source Node</th>
+                                <th>Target Node</th>
+                                <th>Volume (₹)</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="all-alerts-tbody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- VIEW: Entities -->
+            <div id="view-entities" class="view hidden alerts-section glass-panel">
+                <div class="section-header">
+                    <h2>Entity Directory</h2>
+                    <div class="search-bar glass-input" style="width: 100%; max-width: 300px; margin-top: 12px;">
+                        <input type="text" id="entity-search" placeholder="Type to filter...">
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Entity ID</th>
+                                <th>Profile Type</th>
+                                <th>Risk Score</th>
+                                <th>Reserve Balance</th>
+                                <th>Origin Date</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="entities-tbody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- VIEW: Settings -->
+            <div id="view-settings" class="view hidden alerts-section glass-panel desktop-transparent-fix">
+                <div class="section-header">
+                    <h2 style="padding: 0 16px;">System Configuration</h2>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 16px; padding: 0 16px; max-width: 600px;">
+                    <div class="setting-item glass-panel" style="padding: 20px; display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <h3 style="margin-bottom: 4px; font-size: 1rem;">Suspicion Threshold</h3>
+                            <p style="color: var(--text-muted); font-size: 0.75rem;">Amounts over this value trigger alerts.</p>
+                        </div>
+                        <input type="number" value="8000" style="background: rgba(0,0,0,0.5); border: 1px solid var(--panel-border); color: white; padding: 8px; border-radius: 6px; width: 80px; outline: none; text-align: right;">
+                    </div>
+                    <div class="setting-item glass-panel" style="padding: 20px; display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <h3 style="margin-bottom: 4px; font-size: 1rem;">Real-time Stream</h3>
+                            <p style="color: var(--text-muted); font-size: 0.75rem;">Automatically ingest transactions</p>
+                        </div>
+                        <label style="cursor: pointer;">
+                            <input type="checkbox" checked style="accent-color: var(--accent-blue); width: 24px; height: 24px;">
+                        </label>
+                    </div>
+                    <div style="display:flex; gap:16px;">
+                        <button class="btn primary" style="flex:1; padding: 12px; font-size: 1rem;" id="save-settings-btn">Save Preferences</button>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+        
+        <!-- Bottom Navigation Bar for Mobile (Hidden on Desktop) -->
+        <nav id="bottom-nav" class="bottom-nav">
+            <a href="#" class="nav-item active" data-target="dashboard">
+                <i class="ph ph-squares-four"></i>
+                <span>Home</span>
+            </a>
+            <a href="#" class="nav-item" data-target="flow">
+                <i class="ph ph-graph"></i>
+                <span>Map</span>
+            </a>
+            <a href="#" class="nav-item" data-target="alerts">
+                <div class="icon-wrapper">
+                    <i class="ph ph-warning-circle"></i>
+                    <span class="badge" id="alert-badge" style="display: none;">0</span>
+                </div>
+                <span>Alerts</span>
+            </a>
+            <a href="#" class="nav-item" data-target="entities">
+                <i class="ph ph-users"></i>
+                <span>Entities</span>
+            </a>
+            <a href="#" class="nav-item" data-target="settings">
+                <i class="ph ph-gear"></i>
+                <span>Settings</span>
+            </a>
+        </nav>
+    </div>
+
+    <!-- Modals for Node Info -->
+    <div id="node-modal" class="modal hidden glass-panel">
+        <div class="modal-content" style="position: relative;">
+            <span class="close-btn" style="position: absolute; right: 16px; top: 16px; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.1); border-radius: 50%; cursor: pointer;">&times;</span>
+            <h2 id="modal-title">Entity Profile</h2>
+            <div id="modal-body"></div>
+        </div>
+        <div class="modal-backdrop fade-in" id="modal-backdrop"></div>
+    </div>
+
+    <!-- AI Copilot Integration -->
+    <button id="ai-trigger" class="ai-trigger"><i class="ph ph-robot"></i></button>
+    <div id="ai-copilot-panel" class="ai-copilot-panel hidden">
+        <div class="ai-header">
+            <h3><i class="ph ph-robot"></i> AI Intelligence</h3>
+            <i class="ph ph-x" id="ai-close" style="cursor: pointer; font-size: 1.2rem; color: var(--text-primary);"></i>
+        </div>
+        <div id="ai-messages" class="ai-messages">
+            <div class="ai-message system">Initializing neural link... Online. How can I assist your investigation?</div>
+        </div>
+        <div class="ai-input-area">
+            <input type="text" id="ai-input" placeholder="Query network topology or entities..." autocomplete="off">
+            <button id="ai-send"><i class="ph ph-paper-plane-right"></i></button>
+        </div>
+    </div>
+
+    <script src="js/ai.js"></script>
+    <script src="js/analyzer.js"></script>
+    <script src="js/graph.js"></script>
+    <script src="js/main.js"></script>
+
+    <script>
+        document.getElementById("modal-backdrop").addEventListener("click", () => {
+            document.getElementById("node-modal").classList.add("hidden");
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "name": "Bank Tracker",
+  "short_name": "Bank Tracker",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#070B14",
+  "theme_color": "#070B14",
+  "orientation": "portrait-primary",
+  "description": "Mobile AML Banking Dashboard",
+  "icons": []
+}
